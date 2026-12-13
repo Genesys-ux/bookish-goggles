@@ -1,7 +1,7 @@
 // Pirate ship example · THE ACTING: the pose of each character as a PURE function of the frame (no three.js scene, no browser).
 // Same frame in → same pose out, so any frame renders on its own and the checkers can measure every frame without rendering.
 // Everything here is in D (head widths), in the space of the characters' group, which hangs from the deck (x bow, y up, z starboard).
-import { local, type Pose3, type V3, type Face } from "../../kit/character/skeleton";
+import { local, DIM, type Pose3, type V3, type Face } from "../../kit/character/skeleton";
 import { stepWalk, talk, blinkAt, faceChange, ramp, mix, mix3, type StepPlan } from "../../kit/character/motion";
 import { CAPTAIN, DECKHAND, DECKHAND_GRIN } from "./cast";
 import { BARREL, barrelLid, CAPTAIN_AT, DECKHAND_FROM, DECKHAND_TO, BEATS, CAPTAIN_WORDS, DECKHAND_WORDS, shipCam, m2D, D_SCALE } from "./layout";
@@ -20,9 +20,11 @@ type Stance = { at: [number, number]; turn: number; weight?: 1 | -1; open?: numb
   /** hands relative to the hips (right, up, front) … */ handR: V3; handL: V3;
   /** … or absolute (group space, D): a hand resting ON something */ handRAt?: V3; handLAt?: V3;
   elbowR?: V3; elbowL?: V3; face: Face };
+/** the free foot rests on its toe: pitch FREE_TOE, and the ankle lifted exactly so the toe tip lands on the deck (foot hook = DIM.foot) */
+const FREE_TOE = 0.45, FREE_TOE_LIFT = DIM.foot * Math.sin(FREE_TOE);
 export function stance(o: Stance): Pose3 {
   const g = o.turn, w = o.weight ?? 1, c = local([o.at[0], 1.21, o.at[1]], g, 0.1 * w, 0, 0), floor: V3 = [o.at[0], 0.034, o.at[1]];
-  const support = { p: local(floor, g, 0.3 * w, 0, 0), heading: g - 0.6 * w }, free = { p: local(floor, g, -(0.36 + (o.open ?? 0)) * w, 0.12, 0.22), heading: g + 0.55 * w, toe: 0.45 };
+  const support = { p: local(floor, g, 0.3 * w, 0, 0), heading: g - 0.6 * w }, free = { p: local(floor, g, -(0.36 + (o.open ?? 0)) * w, FREE_TOE_LIFT, 0.22), heading: g + 0.55 * w, toe: FREE_TOE };
   const kneeA = dl(g, 0.9 * w, 0, 0.45), kneeB = dl(g, -0.25 * w, 0, 1);
   return { hips: c, turn: g, lean: o.lean, bend: o.bend, head: o.head, footR: w > 0 ? support : free, footL: w > 0 ? free : support, kneePoleR: w > 0 ? kneeA : kneeB, kneePoleL: w > 0 ? kneeB : kneeA,
     handR: o.handRAt ?? local(c, g, ...o.handR), handL: o.handLAt ?? local(c, g, ...o.handL), elbowPoleR: o.elbowR, elbowPoleL: o.elbowL, face: o.face };

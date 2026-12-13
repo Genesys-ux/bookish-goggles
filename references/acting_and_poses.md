@@ -46,7 +46,7 @@ Purpose: the measured timing rules for poses, faces, emotions and contact with t
 - ≥ 4 s between two big exaggerations.
 
 ## 6. Integration in the world
-- A real shadow with the card's silhouette and the colour of the place (shadow/ground ratio: interior spot 0.24-0.48; sun 0.64-0.70).
+- A shadow in the colour of the place (shadow/ground ratio: interior spot 0.24-0.48; sun 0.64-0.70). The reference uses the card's real silhouette; the kit approximates it with blob contact shadows (see `character_sheet.md`, Contact shadow), so a long low-sun shadow will not show the character's outline.
 - The set covers the character in 3-6 shots per video (bars, furniture, glass).
 - **Grip:** the hand on top of the 3D object, 0 px gap, thumb in front; the object casts a shadow. 4-9 hand-held objects per video.
 - What is touched moves within ≤ 2 f. A hit = 1-2 f flash + a mark within ≤ 6 f + debris until the end of the shot.

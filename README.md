@@ -145,6 +145,9 @@ download the size shown and save it with the name in the last column:
 - **The checkers warn, they do not fix.** They measure and print PASS or FAIL with a number; you (or Claude) change the numbers and run them again.
 - The example is one 10 s shot, not a whole short. A short is many shots like it, cut to the voice.
 - No voices, music or sound effects are included. Build your own CC0 sound library (`audio/sfxlib.py` indexes it).
+- **No production layer yet:** there is no system for a whole short's shot list, transitions, beats or captions. The example has one shot; the cut-to-the-voice part is up to you (the references describe how, the code does not do it).
+- **Outdoor, nautical sets only.** The example world is a ship at sea. There is no kit for interiors, city streets or crowds; you build those yourself.
+- **Shadows are blobs.** Characters get soft contact shadows (a blob under the body, pushed away from the light, and one under each planted foot), not true silhouette shadows.
 - Rendering uses your computer. Measured on a PC with an RTX 3060 Ti (8 GB), an i5-12400F and 16 GB of RAM: one test frame
   in ~25 s (most of it is preparing the code) and the 10 s example at 540x960 in ~25-30 s, using ~3 GB of RAM. Without the
   graphics card (`--gl=swangle --concurrency=1`) 30 frames took ~65 s, so the example takes several minutes. A full 60 s short at 1080x1920 with your own,

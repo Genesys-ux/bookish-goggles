@@ -94,7 +94,7 @@ Tones by luminance percentile inside the mask of the dominant colour, picked at 
   - daylight skin goes from #FEF9F6 to #EDE2EE: only ~4 % of lightness at the shadow edge;
   - sunset: a side-to-side gradient from rgb(220,142,119) to rgb(253,162,131).
 - **Body:** the same side gradient on the clothes plus a highlight band (table in §8). Light shafts and the shadows of the place pass over the character.
-- **Contact shadow:** a real cast shadow on the ground; under the feet the shadow/ground brightness ratio is ≤ 0.75.
+- **Contact shadow:** the target is a shadow on the ground that reads as cast; under the feet the shadow/ground brightness ratio is ≤ 0.75. **What the kit draws today:** a soft blob under the body, pushed away from the light (stretched when the light is low), plus a tighter blob under each planted foot (`kit/character/build.ts`). It is not a true silhouette shadow: the cards do not cast through the shadow map.
 
 ## 10. Rest pose
 - **Never symmetric:** legs apart and curved, one more bent; torso slightly leaning; one hand holding an object (mug, bucket, bat) or on the hip. A hand at rest ≤ 30 % of the time.
