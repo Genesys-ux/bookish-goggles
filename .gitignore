@@ -1,6 +1,8 @@
 node_modules/
 out/
+logs/
 public/tex/
 public/sky/
+public/audio/
 __pycache__/
 *.pyc

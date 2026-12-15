@@ -1,0 +1,165 @@
+name: Render Short (30 Parallel Runners)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "shorts/**"
+      - "scripts/render_shard.mjs"
+      - ".github/workflows/render-30-runners.yml"
+  workflow_dispatch:
+    inputs:
+      entry:
+        description: "Remotion entry point"
+        required: true
+        default: "shorts/glass_drop/index.ts"
+      composition:
+        description: "Composition ID (GlassDrop or GlassDropNoCaptions)"
+        required: true
+        default: "GlassDrop"
+      frames:
+        description: "Total frames (1840 = 61.34s @ 30fps)"
+        required: true
+        default: "1840"
+      crf:
+        description: "x264 CRF quality (16 = mastering)"
+        required: true
+        default: "16"
+      scale:
+        description: "Resolution scale (1 = 1080x1920, 0.5 = 540x960)"
+        required: true
+        default: "1"
+      audio_file:
+        description: "Mixed audio WAV path to mux in stitch job"
+        required: true
+        default: "shorts/glass_drop/mix_en.wav"
+      output_name:
+        description: "Output base filename"
+        required: true
+        default: "glass_drop_en_1080p"
+
+jobs:
+  render-shards:
+    name: "Render Shard ${{ matrix.shard }} / 30"
+    runs-on: ubuntu-latest
+    # GitHub Actions platform maximum (360 min = 6h, no artificial short timer)
+    timeout-minutes: 360
+    strategy:
+      fail-fast: false
+      matrix:
+        shard:
+          [
+            0, 1, 2, 3, 4, 5, 6, 7, 8, 9,
+            10, 11, 12, 13, 14, 15, 16, 17, 18, 19,
+            20, 21, 22, 23, 24, 25, 26, 27, 28, 29
+          ]
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Install system deps (ffmpeg + headless Chrome libs)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg libnss3 libatk-bridge2.0-0 libdrm2 libxkbcommon0 libgbm1 libasound2t64 || sudo apt-get install -y -qq ffmpeg libnss3 libatk-bridge2.0-0 libdrm2 libxkbcommon0 libgbm1 libasound2
+
+      - name: Install npm dependencies
+        run: npm ci
+
+      - name: Cache CC0 Poly Haven assets
+        id: cache-assets
+        uses: actions/cache@v4
+        with:
+          path: |
+            public/sky
+            public/tex
+          key: polyhaven-assets-v1-${{ hashFiles('scripts/fetch_assets.mjs') }}
+
+      - name: Fetch CC0 assets if not cached
+        if: steps.cache-assets.outputs.cache-hit != 'true'
+        run: npm run fetch-assets
+
+      - name: Ensure Remotion Headless Chrome
+        run: npx remotion browser ensure
+
+      - name: Render shard with 5-frame preroll trim
+        run: |
+          PADDED=$(printf "%02d" "${{ matrix.shard }}")
+          node scripts/render_shard.mjs \
+            --shard "${{ matrix.shard }}" \
+            --total 30 \
+            --entry "${{ github.event.inputs.entry || 'shorts/glass_drop/index.ts' }}" \
+            --comp "${{ github.event.inputs.composition || 'GlassDrop' }}" \
+            --frames "${{ github.event.inputs.frames || '1840' }}" \
+            --crf "${{ github.event.inputs.crf || '16' }}" \
+            --scale "${{ github.event.inputs.scale || '1' }}" \
+            --gl swangle \
+            --concurrency 1 \
+            --preroll 5 \
+            --out "out/shards/shard_${PADDED}.mp4"
+
+      - name: Upload shard artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: shard-${{ matrix.shard }}
+          path: out/shards/shard_*.mp4
+          retention-days: 3
+
+  stitch:
+    name: "Stitch 30 Shards + Mux Audio"
+    needs: render-shards
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install ffmpeg
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg
+
+      - name: Download all 30 shards
+        uses: actions/download-artifact@v4
+        with:
+          path: out/shards
+          pattern: shard-*
+          merge-multiple: true
+
+      - name: Concatenate 30 shards and mux final audio
+        run: |
+          OUT_NAME="${{ github.event.inputs.output_name || 'glass_drop_en_1080p' }}"
+          AUDIO_FILE="${{ github.event.inputs.audio_file || 'shorts/glass_drop/mix_en.wav' }}"
+          mkdir -p out/final
+          (cd out/shards && ls -1 shard_*.mp4 | sort | awk '{print "file '\''" $0 "'\''"}') > out/shards/concat.txt
+          cat out/shards/concat.txt
+
+          # Lossless concat of all 30 shards (keep silent master per SKILL.md Step 8!)
+          ffmpeg -v error -y -f concat -safe 0 -i out/shards/concat.txt -c copy "out/final/${OUT_NAME}_silent.mp4"
+
+          # Mux mixed audio track (AAC 192k, video stream copied untouched)
+          if [ -f "$AUDIO_FILE" ]; then
+            ffmpeg -v error -y \
+              -i "out/final/${OUT_NAME}_silent.mp4" \
+              -i "$AUDIO_FILE" \
+              -map 0:v:0 -map 1:a:0 \
+              -c:v copy -c:a aac -b:a 192k -shortest \
+              "out/final/${OUT_NAME}.mp4"
+          else
+            echo "WARNING: Audio file $AUDIO_FILE not found; copying silent master as final."
+            cp "out/final/${OUT_NAME}_silent.mp4" "out/final/${OUT_NAME}.mp4"
+          fi
+
+          ffprobe -v error -show_entries format=duration,size:stream=codec_name,width,height,nb_frames -of default=noprint_wrappers=1 "out/final/${OUT_NAME}.mp4"
+
+      - name: Upload final rendered video artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: final-video-${{ github.event.inputs.output_name || 'glass_drop_en_1080p' }}
+          path: out/final/*.mp4
+          retention-days: 14

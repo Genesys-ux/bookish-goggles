@@ -1,0 +1,14 @@
+{
+  "cuts": [34, 226, 336, 426, 460, 774, 864, 1108, 1468, 1612, 1732],
+  "planned": [
+    { "from": 0, "to": 14, "why": "molten drop splash & steam burst" },
+    { "from": 398, "to": 418, "why": "teardrop placement crystal glint" },
+    { "from": 560, "to": 576, "why": "sledgehammer impact sparks & smoke" },
+    { "from": 735, "to": 773, "why": "untouched teardrop reveal glint" },
+    { "from": 878, "to": 942, "why": "escalating strikes & oak handle snap" },
+    { "from": 1105, "to": 1112, "why": "6f cross-fade into X-Ray cutaway" },
+    { "from": 1465, "to": 1472, "why": "6f cross-fade out of X-Ray cutaway" },
+    { "from": 1594, "to": 1626, "why": "BIG EXAGGERATION fracture flash & shockwave" },
+    { "from": 1704, "to": 1735, "why": "QUENCH TANK water geyser splashdown" }
+  ]
+}
