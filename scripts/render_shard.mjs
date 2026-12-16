@@ -42,7 +42,7 @@ const drop = start - renderStart;
 const expectedFrames = end - start + 1;
 
 fs.mkdirSync(path.dirname(outPath), { recursive: true });
-const rawPath = drop > 0 ? outPath.replace(/\.mp4$/i, ".raw.mp4") : outPath;
+const rawPath = outPath.replace(/\.mp4$/i, ".raw.mp4");
 const propsPath = outPath.replace(/\.mp4$/i, ".props.json");
 fs.writeFileSync(propsPath, JSON.stringify({ withAudio: false, captions: args.captions !== "false" }));
 
@@ -74,30 +74,31 @@ if (r1.status !== 0) {
   process.exit(r1.status ?? 1);
 }
 
-if (drop > 0) {
-  // Trim the exact warmup preroll frames cleanly with frame-accurate re-encode at matching CRF 16
-  const r2 = spawnSync(
-    "ffmpeg",
-    [
-      "-v", "error", "-y",
-      "-i", rawPath,
-      "-vf", `select=gte(n\\,${drop}),setpts=PTS-STARTPTS`,
-      "-an",
-      "-c:v", "libx264",
-      "-crf", String(crf),
-      "-preset", "medium",
-      "-pix_fmt", "yuv420p",
-      "-r", "30",
-      outPath,
-    ],
-    { stdio: "inherit" }
-  );
-  if (r2.status !== 0) {
-    console.error(`ffmpeg preroll trim failed on shard ${shard}`);
-    process.exit(r2.status ?? 1);
-  }
-  fs.rmSync(rawPath, { force: true });
+// Always normalize EVERY shard (including shard 0!) to the exact same libx264 profile, FPS (30), and MP4 timescale (30000)
+// so lossless `ffmpeg -f concat -c copy` never hits a 1/90000 vs 1/15360 timebase mismatch!
+const vf = drop > 0 ? `select=gte(n\\,${drop}),setpts=PTS-STARTPTS` : "setpts=PTS-STARTPTS";
+const r2 = spawnSync(
+  "ffmpeg",
+  [
+    "-v", "error", "-y",
+    "-i", rawPath,
+    "-vf", vf,
+    "-an",
+    "-c:v", "libx264",
+    "-crf", String(crf),
+    "-preset", "medium",
+    "-pix_fmt", "yuv420p",
+    "-r", "30",
+    "-video_track_timescale", "30000",
+    outPath,
+  ],
+  { stdio: "inherit" }
+);
+if (r2.status !== 0) {
+  console.error(`ffmpeg normalize/trim failed on shard ${shard}`);
+  process.exit(r2.status ?? 1);
 }
+fs.rmSync(rawPath, { force: true });
 
 // Verify exact output frame count via ffprobe
 const probe = spawnSync(

@@ -155,7 +155,10 @@ jobs:
             cp "out/final/${OUT_NAME}_silent.mp4" "out/final/${OUT_NAME}.mp4"
           fi
 
-          ffprobe -v error -show_entries format=duration,size:stream=codec_name,width,height,nb_frames -of default=noprint_wrappers=1 "out/final/${OUT_NAME}.mp4"
+          ffprobe -v error -show_entries format=duration,size:stream=codec_name,width,height,nb_frames,time_base -of default=noprint_wrappers=1 "out/final/${OUT_NAME}.mp4"
+          DUR=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "out/final/${OUT_NAME}.mp4")
+          echo "Verified final duration: ${DUR}s"
+          awk -v d="$DUR" -v exp="${{ github.event.inputs.frames || '1840' }}" 'BEGIN { target = exp / 30.0; if (d < target - 2.0) { printf("ERROR: duration %.2fs is shorter than expected %.2fs!\n", d, target); exit 1 } }'
 
       - name: Upload final rendered video artifact
         uses: actions/upload-artifact@v4
